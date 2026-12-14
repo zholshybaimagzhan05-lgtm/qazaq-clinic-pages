@@ -1,9 +1,10 @@
+import { artwork } from './artwork.js?v=60610663';
 import { variants, tea, title, teaPrice, whatsapp } from './catalog.js';
 export { variants, title, matches, filterCards, tea } from './catalog.js';
 
 const styles = document.createElement('link');
 styles.rel = 'stylesheet';
-styles.href = new URL('./shop.css', import.meta.url).href;
+styles.href = new URL('./shop.css?v=60610663', import.meta.url).href;
 document.head.append(styles);
 
 // Use the site's React instance, router, modal, city list and catalog data.
@@ -67,7 +68,7 @@ export function createViews({
   }
   function Pack({ card, small = false }) {
     const clip = 'pack' + useId().replace(/:/g, '');
-    const info = variants[card.id];
+    const info = variants[card.id] || artwork(card);
     if (!info) return h(ProductCrop, { card, crop: metadata(card).crop, detailId: clip });
     return h(
       'svg',
@@ -76,7 +77,7 @@ export function createViews({
         viewBox: info.box,
         'aria-hidden': true,
       },
-      h('defs', null, h('clipPath', { id: clip }, h('path', { d: info.path }))),
+      h('defs', null, h('clipPath', { id: clip }, h('path', { d: info.path, transform: info.transform }))),
       h('image', {
         href: asset(small ? card.thumbnail : card.pages[0]),
         width: card.width,
@@ -85,6 +86,28 @@ export function createViews({
         clipPath: 'url(#' + clip + ')',
       }),
     );
+  }
+  function StorePhoto({ item, small = false, onMissing }) {
+    const [failed, setFailed] = useState(false);
+    if (failed)
+      return h(
+        'span',
+        { className: 'qc-placeholder', 'aria-hidden': true },
+        icon('M5 7h14l2 14H3L5 7ZM9 10V6a3 3 0 0 1 6 0v4', 50),
+        'Kaspi',
+      );
+    return h('img', {
+      className: 'qc-store-image',
+      src: item.image,
+      alt: small ? '' : item.name,
+      loading: small ? 'lazy' : 'eager',
+      decoding: 'async',
+      referrerPolicy: 'no-referrer',
+      onError: () => {
+        setFailed(true);
+        onMissing?.();
+      },
+    });
   }
   function ReadMore({ card, T }) {
     const [data, setData] = useState(null);
@@ -122,7 +145,7 @@ export function createViews({
     );
   }
   function Product({
-    product: { card },
+    product: { card, kaspi },
     T,
     Link,
     Dialog,
@@ -131,6 +154,7 @@ export function createViews({
     selectedCity,
     onSelectCity,
   }) {
+    const [missing, setMissing] = useState(false);
     const [large, setLarge] = useState(false);
     const [showBar, setBar] = useState(false);
     const heading = useRef(null),
@@ -146,18 +170,23 @@ export function createViews({
       );
       observer.observe(action.current);
       return () => observer.disconnect();
-    }, [card.id]);
-    const info = variants[card.id],
-      name = label(card, T);
-    const category = categoryLabel(card.categoryId);
+    }, []);
+    const info = card && variants[card.id];
+    const name = card ? label(card, T) : kaspi.name;
+    const categoryId = card ? card.categoryId : kaspi.category;
+    const category = categoryLabel(categoryId);
     const city = cities.find((c) => c.id === selectedCity) || cities[0];
     const size = info?.weight && T(info.weight);
-    const price = card.id === tea && referencePrice ? formatPrice(referencePrice) : null;
+    const value = kaspi ? kaspi.price : card.id === tea ? referencePrice : null;
+    const price = value > 0 ? formatPrice(value) : null;
     const request = whatsapp(phone, T, [name, size].filter(Boolean).join(', '), T(city.name));
-    const features = info ? [T(info.format), size].filter(Boolean) : metadata(card).features.map(T);
-    const siblings = cards
-      .filter((c) => c.id !== card.id && (info ? variants[c.id] : c.categoryId === card.categoryId))
-      .slice(0, 3);
+    const features = kaspi
+      ? [category, 'Kaspi']
+      : info ? [T(info.format), size].filter(Boolean) : metadata(card).features.map(T);
+    const siblings = (kaspi
+      ? items.filter((c) => c.id !== kaspi.id && c.category === categoryId)
+      : cards.filter((c) => c.id !== card.id && (info ? variants[c.id] : c.categoryId === categoryId))
+    ).slice(0, 3);
     const copy = (kk, ru) => T([kk, ru]);
     const inquiry = copy('WhatsApp-та сұрау', 'Уточнить в WhatsApp');
     const order = copy('Тапсырыс беру жолы', 'Как заказать');
@@ -172,7 +201,7 @@ export function createViews({
         { className: 'qc-crumb', 'aria-label': copy('Навигация жолы', 'Навигация') },
         h(Link, { href: catalogHref }, '← ' + copy('Каталог', 'Каталог')),
         h('span', { 'aria-hidden': true }, '/'),
-        h(Link, { href: catalogHref + '#shop-' + card.categoryId }, category),
+        h(Link, { href: catalogHref + '#shop-' + categoryId }, category),
       ),
       h(
         'div',
@@ -181,13 +210,14 @@ export function createViews({
           'button',
           {
             type: 'button',
-            className: 'qc-photo' + (info ? ' qc-hero' : ''),
+            className: 'qc-photo qc-hero',
             onClick: () => setLarge(true),
-            'aria-label': zoomText + ' · ' + name,
-            'aria-haspopup': 'dialog',
+            disabled: missing,
+            'aria-label': missing ? copy('Фото қолжетімсіз', 'Фото недоступно') : zoomText + ' · ' + name,
+            'aria-haspopup': missing ? undefined : 'dialog',
           },
-          h(Pack, { card }),
-          h('span', { className: 'qc-zoom' }, zoom),
+          card ? h(Pack, { card }) : h(StorePhoto, { item: kaspi, onMissing: () => setMissing(true) }),
+          !missing && h('span', { className: 'qc-zoom' }, zoom),
         ),
         h(
           'div',
@@ -246,7 +276,15 @@ export function createViews({
               'В WhatsApp откроется черновик с названием товара и городом. Отправьте его сами.',
             ),
           ),
-          info
+          kaspi
+            ? row(
+                copy('Өнім туралы', 'О товаре'),
+                h('p', null, copy(
+                  'Сипаттамалары мен бар-жоғын Kaspi дүкенінен нақтылаңыз.',
+                  'Характеристики и наличие уточняйте в магазине Kaspi.',
+                )),
+              )
+            : info
             ? row(
                 copy('Өнім туралы', 'О товаре'),
                 h(
@@ -306,10 +344,13 @@ export function createViews({
                 Link,
                 {
                   key: c.id,
-                  href: catalogHref + (c.id === tea ? 'aq-jurek/' : 'product/' + c.id + '/'),
+                  href: catalogHref + (kaspi ? 'kaspi/' + c.id + '/' :
+                    c.id === tea ? 'aq-jurek/' : 'product/' + c.id + '/'),
                 },
-                h('span', { className: 'qc-thumb' }, h(Pack, { card: c, small: true })),
-                label(c, T),
+                h('span', { className: 'qc-thumb' }, kaspi
+                  ? h(StorePhoto, { item: c, small: true })
+                  : h(Pack, { card: c, small: true })),
+                kaspi ? c.name : label(c, T),
                 arrow,
               ),
             ),
@@ -332,13 +373,15 @@ export function createViews({
             close: () => setLarge(false),
             closeLabel: copy('Жабу', 'Закрыть'),
           },
-          info
-            ? h(Pack, { card })
-            : card.pages.map((src, i) =>
-                h('img', { key: src, src: asset(src), alt: name + ' · ' + (i + 1) }),
-              ),
+          kaspi ? h(StorePhoto, { item: kaspi }) : h(Pack, { card }),
+          card && !info && row(
+            copy('Түпнұсқа карточка', 'Оригинал карточки'),
+            card.pages.map((src, i) =>
+              h('img', { key: src, src: asset(src), alt: name + ' · ' + (i + 1), loading: 'lazy' }),
+            ),
+          ),
         ),
     );
   }
-  return { Product, Pack, Shortcuts };
+  return { Product, Pack, StorePhoto, Shortcuts };
 }

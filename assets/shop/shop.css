@@ -510,3 +510,63 @@ body:has(.qc-product) .mobile-cta {
 .kaspi-catalog-section .catalog-product-visual:has(.qc-mini) .catalog-product-features span {
   background: #fff;
 }
+
+/* The same framing is used for clinic packages and store photography. */
+.kaspi-catalog-section .kaspi-product-photo:has(.qc-store-image, .qc-placeholder) {
+  background: linear-gradient(145deg, #f7faef, #e6f0e0);
+  display: grid;
+  place-items: center;
+}
+.qc-store-image,
+.kaspi-product-photo img.qc-store-image {
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.qc-photo > .qc-store-image {
+  position: absolute;
+  width: 74%;
+  height: 74%;
+}
+.qc-thumb .qc-store-image {
+  width: 68px;
+  height: 72px;
+}
+.qc-placeholder {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: #49735b;
+  font-weight: 600;
+}
+.qc-photo:disabled {
+  cursor: default;
+}
+.qc-thumb .qc-placeholder {
+  font-size: 12px;
+}
+.qc-thumb .qc-placeholder svg {
+  width: 30px;
+  height: 30px;
+}
+.qc-dialog .qc-pack:has(+ .qc-row) {
+  height: 62dvh;
+  margin-bottom: 12px;
+}
+.qc-dialog .qc-store-image {
+  height: 69dvh;
+}
+.qc-related a,
+.qc-crumb a {
+  overflow-wrap: anywhere;
+}
+.qc-details h1:lang(ru),
+.qc-details h1:lang(kk) {
+  hyphens: auto;
+}
+.qc-product:has(.qc-store-image, .qc-placeholder) .qc-details h1 {
+  font-size: clamp(27px, 3vw, 44px);
+}

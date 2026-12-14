@@ -42,7 +42,7 @@ replace(
 replace('H=Vu(Z),R=', 'H=shopUI.title(Z,r,Vu),R=');
 replace(
   'c.jsx(Ff,{card:Z,crop:T,detailId:R})',
-  'shopUI.variants[Z.id]?c.jsx(shopViews.Pack,{card:Z,small:!0}):c.jsx(Ff,{card:Z,crop:T,detailId:R})',
+  'c.jsx(shopViews.Pack,{card:Z,small:!0})',
 );
 replace(
   'children:V.map((M,L)=>c.jsx("span",{children:r(M)},L))',
@@ -56,7 +56,7 @@ replace(
 replace('_=j?Dh(j):null', '_=j?j.card?shopUI.title(j.card,R=>R[p==="kz"?0:1],Vu):Dh(j):null');
 replace(
   'c.jsx(ip,{product:j,T:w,Link:we',
-  'c.jsx(j.card?shopViews.Product:ip,{product:j,...T,Link:we',
+  'c.jsx(shopViews.Product,{product:j,...T,Link:we',
 );
 replace(
   'materialUrl:new URL(be(Qe.pages[0]),location.href).href',
@@ -70,4 +70,12 @@ replace(
   'he&&c.jsxs("div",{className:"catalog-search-state"',
   '!he&&c.jsx(shopViews.Shortcuts,{T:s,go:R}),he&&c.jsxs("div",{className:"catalog-search-state"',
 );
-writeFileSync(entry, 'import * as shopUI from "./shop/views.js";\n' + source);
+replace(
+  'categoryLabel:R=>Bu(w,R)}):x?V=',
+  'categoryLabel:R=>Bu(w,R)},x):x?V=',
+);
+replace(
+  'c.jsx("img",{src:h.image,alt:"",loading:"lazy",decoding:"async",referrerPolicy:"no-referrer"})',
+  'c.jsx(shopViews.StorePhoto,{item:h,small:!0})',
+);
+writeFileSync(entry, 'import * as shopUI from "./shop/views.js?v=60610663";\n' + source);

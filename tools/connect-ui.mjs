@@ -47,9 +47,9 @@ bind(
   'c.jsx("main",{id:"main","data-page":A||"home",ref:Q,children:V}',
 );
 // Use one release identifier for the homepage entry, component and its stylesheet.
-const release = '5bf84d4b';
+const release = '60610663';
 writeFileSync(entry, `import {createClinic} from "./ui/clinic.js?v=${release}";\n` + bundle);
-for (const path of ['', 'main/', 'ru/', 'ru/main/', 'kz/', 'kz/main/']) {
+for (const path of ['', 'main/', 'ru/', 'ru/main/', 'kz/', 'kz/main/', 'kz/shop/', 'ru/shop/']) {
   const home = new URL('../' + path + 'index.html', import.meta.url);
   const html = readFileSync(home, 'utf8');
   writeFileSync(

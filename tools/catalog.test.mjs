@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { artwork } from '../assets/shop/artwork.js';
 import { filterCards, matches, teaPrice, tea, variants, whatsapp } from '../assets/shop/catalog.js';
 
 test('Aq Jurek searches match each format without merging the products', () => {
@@ -48,6 +49,36 @@ test('New paths and the legacy deep links load the same shop entry', () => {
       );
       assert.match(page, /index-DO1PcPnH\.js/);
       assert.match(page, /noindex/);
+    }
+  }
+});
+
+test('Every clinic package and store listing has both localized routes', () => {
+  const bundle = readFileSync(new URL('../assets/index-DO1PcPnH.js', import.meta.url), 'utf8');
+  const catalog = bundle.split("Mh=JSON.parse('")[1].split("'),Oh={")[0];
+  const cards = JSON.parse(catalog.replaceAll("\\'", "'").replaceAll('\\\\', '\\'));
+  const ids = cards.map(c => c.id);
+  assert.equal(new Set(ids).size, 349);
+  for (const card of cards) {
+    const clip = variants[card.id] || artwork(card);
+    assert.ok(clip, card.id);
+    const [x, y, w, h] = clip.box.split(' ').map(Number);
+    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0, card.id);
+    assert.ok(x + w <= card.width + 0.01 && y + h <= card.height + 0.01, card.id);
+    assert.doesNotMatch(clip.path, /NaN|undefined|Infinity/);
+    for (const file of [card.thumbnail, ...card.pages]) {
+      assert.ok(readFileSync(new URL('../assets/qazaq/' + file, import.meta.url)).length);
+    }
+  }
+  const store = Array.from({ length: 74 }, (_, i) => String(i + 1));
+  for (const lang of ['kz', 'ru']) {
+    for (const [kind, entries] of [['product', ids], ['kaspi', store]]) {
+      const folder = new URL('../' + lang + '/shop/' + kind + '/', import.meta.url);
+      assert.deepEqual(new Set(readdirSync(folder)), new Set(entries));
+      for (const id of entries) {
+        const page = readFileSync(new URL(id + '/index.html', folder), 'utf8');
+        assert.match(page, /index-DO1PcPnH\.js/);
+      }
     }
   }
 });

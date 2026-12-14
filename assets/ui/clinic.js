@@ -1,6 +1,8 @@
 const sheet = document.createElement("link");
 sheet.rel = "stylesheet";
-sheet.href = new URL("./clinic.css", import.meta.url).href;
+const styles = new URL("./clinic.css", import.meta.url);
+styles.search = new URL(import.meta.url).search;
+sheet.href = styles.href;
 document.head.append(sheet);
 const serviceRoute = "qyzmetter-darigerler";
 const icons = {

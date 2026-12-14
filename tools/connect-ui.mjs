@@ -39,4 +39,11 @@ bind(
   'c.jsx("main",{id:"main",ref:Q,children:V}',
   'c.jsx("main",{id:"main","data-page":A||"home",ref:Q,children:V}',
 );
-writeFileSync(entry, 'import {createClinic} from "./ui/clinic.js";\n' + bundle);
+// Use one release identifier for the homepage entry, component and its stylesheet.
+const release = '37fd4cd';
+writeFileSync(entry, `import {createClinic} from "./ui/clinic.js?v=${release}";\n` + bundle);
+for (const path of ['', 'main/', 'ru/', 'ru/main/', 'kz/', 'kz/main/']) {
+  const home = new URL('../' + path + 'index.html', import.meta.url);
+  const html = readFileSync(home, 'utf8');
+  writeFileSync(home, html.replace(/index-DO1PcPnH\.js(?:\?v=[a-z0-9]+)?"/, `index-DO1PcPnH.js?v=${release}"`));
+}

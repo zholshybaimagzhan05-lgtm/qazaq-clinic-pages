@@ -6,6 +6,11 @@ sheet.href = styles.href;
 document.head.append(sheet);
 const serviceRoute = "qyzmetter-darigerler";
 const icons = {
+  copy: "M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2Zm-7 7V5q0-2 2-2h10",
+  check: "M4 12l5 5L20 6",
+  time: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2",
+  tel: "M7.5 3H4a2 2 0 0 0-2 2C3 14 10 21 19 22a2 2 0 0 0 2-2v-3.5l-5-2-2 2a15 15 0 0 1-6-6l2-2Z",
+  map: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16",
   pin: "M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
   arrow: "M4 12h16m-6-6 6 6-6 6",
   up: "M5 19 19 5M6 5h13v13",
@@ -56,6 +61,8 @@ export function createClinic({
   asset,
   formatPrice,
   cities,
+  branches,
+  map,
   doctors,
   services,
   studies,
@@ -293,13 +300,7 @@ export function createClinic({
         window.removeEventListener("scroll", move);
       };
     }, []);
-    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("section", { className: "cl-sky", ref: box }, /* @__PURE__ */ h("div", { className: "cl-scenery" }, /* @__PURE__ */ h("picture", null, /* @__PURE__ */ h(
-      "source",
-      {
-        media: "(max-aspect-ratio: 9/10)",
-        srcSet: asset("hero-glass-green-mobile-v1.webp")
-      }
-    ), /* @__PURE__ */ h(
+    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("section", { className: "cl-sky", ref: box }, /* @__PURE__ */ h("div", { className: "cl-scenery" }, /* @__PURE__ */ h("picture", null, /* @__PURE__ */ h("source", { media: "(max-aspect-ratio: 9/10)", srcSet: asset("hero-glass-green-mobile-v1.webp") }), /* @__PURE__ */ h(
       "img",
       {
         src: asset("hero-glass-green-v1.webp"),
@@ -392,5 +393,101 @@ export function createClinic({
       }
     ), /* @__PURE__ */ h(FAQ, { T }));
   }
-  return { Hero, Header, Services, Explore, useCity, matchStudy };
+  function BranchDetails({ branch, T, book }) {
+    const [feedback, setFeedback] = useState("");
+    useEffect(() => {
+      if (!feedback) return;
+      const timer = setTimeout(() => setFeedback(""), 2800);
+      return () => clearTimeout(timer);
+    }, [feedback]);
+    async function copyAddress() {
+      try {
+        await navigator.clipboard.writeText(T(branch.name) + ", " + T(branch.address));
+        setFeedback("copied");
+      } catch {
+        setFeedback("failed");
+      }
+    }
+    const copy = T(["Мекенжайды көшіру", "Скопировать адрес"]);
+    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("div", { className: "br-contact", "aria-live": "polite", "aria-atomic": "true" }, /* @__PURE__ */ h("div", { className: "br-line" }, /* @__PURE__ */ h(Icon, { name: "pin", size: 19 }), /* @__PURE__ */ h("span", null, T(branch.address)), /* @__PURE__ */ h("button", { type: "button", className: "br-copy", title: copy, "aria-label": copy, onClick: copyAddress }, /* @__PURE__ */ h(Icon, { name: feedback === "copied" ? "check" : "copy", size: 18 }))), /* @__PURE__ */ h("div", { className: "br-line" }, /* @__PURE__ */ h(Icon, { name: "time", size: 19 }), /* @__PURE__ */ h("span", null, branch.hours)), /* @__PURE__ */ h("div", { className: "br-line" }, /* @__PURE__ */ h(Icon, { name: "tel", size: 19 }), /* @__PURE__ */ h("a", { href: "tel:" + branch.tel }, branch.phone)), /* @__PURE__ */ h("span", { className: "br-feedback", role: "status" }, feedback === "copied" && T(["Мекенжай көшірілді", "Адрес скопирован"]), feedback === "failed" && T(["Мекенжайды мәтіннен көшіріңіз", "Скопируйте адрес из текста выше"]))), branch.bookingEnabled && /* @__PURE__ */ h(
+      "button",
+      {
+        type: "button",
+        className: "br-book",
+        "aria-label": T(["Осы филиалға жазылу", "Записаться в этот филиал"]) + " · " + T(branch.name),
+        onClick: () => book("", branch.cityId, false, branch.branchId, { kind: "appointment" })
+      },
+      T(["Жазылу", "Записаться"]),
+      /* @__PURE__ */ h(Icon, { name: "up", size: 19 })
+    ));
+  }
+  function Branches({ T, selectedCity, onSelectCity, book }) {
+    const [open, setOpen] = useState(false);
+    const branch = branches.find((b) => b.cityId === selectedCity) ?? branches[0];
+    const city = T(branch.name);
+    const choose = T(["Қаланы таңдаңыз", "Выберите город"]);
+    const { width, height, outline, project } = map;
+    return /* @__PURE__ */ h("section", { id: "branches", className: "wrap cl-branches", "aria-labelledby": "br-title" }, /* @__PURE__ */ h("h2", { id: "br-title" }, T(["Филиалдарымыз", "Наши филиалы"])), /* @__PURE__ */ h("div", { className: "br-shell" }, /* @__PURE__ */ h("article", { className: "br-card", "aria-label": city, "data-branch": branch.id }, /* @__PURE__ */ h("div", { className: "br-row" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "br-info" }, /* @__PURE__ */ h("svg", { width: "16", height: "16", viewBox: "0 0 24 24", "aria-hidden": "true" }, /* @__PURE__ */ h("path", { d: "M9 2H15V9H22V15H15V22H9V15H2V9H9Z", fill: "currentColor" })), "QAZAQ CLINIC"), /* @__PURE__ */ h("label", { className: "br-picker" }, /* @__PURE__ */ h("span", null, city), /* @__PURE__ */ h(Icon, { name: "down", size: 19 }), /* @__PURE__ */ h(
+      "select",
+      {
+        value: branch.cityId,
+        "aria-label": choose,
+        onChange: (e) => onSelectCity(e.target.value)
+      },
+      cities.map((c) => /* @__PURE__ */ h("option", { value: c.id, key: c.id }, T(c.name)))
+    ))), /* @__PURE__ */ h(
+      "img",
+      {
+        key: branch.id,
+        loading: "lazy",
+        src: asset(branch.facade),
+        width: "92",
+        height: "69",
+        alt: T(branch.alt ?? [city + " қаласындағы филиал", "Филиал в городе " + city])
+      }
+    )), /* @__PURE__ */ h(BranchDetails, { key: branch.id, branch, T, book })), /* @__PURE__ */ h(
+      "button",
+      {
+        className: "br-more",
+        type: "button",
+        "aria-controls": "br-field",
+        "aria-expanded": open,
+        onClick: () => setOpen(!open)
+      },
+      /* @__PURE__ */ h(Icon, { name: "map", size: 19 }),
+      T(open ? ["Картаны жасыру", "Скрыть карту"] : ["Картаны көрсету", "Показать карту"]),
+      /* @__PURE__ */ h(Icon, { name: "down", size: 19 })
+    ), /* @__PURE__ */ h("div", { className: "br-field", id: "br-field", "data-open": open }, /* @__PURE__ */ h(
+      "div",
+      {
+        className: "br-chart",
+        role: "group",
+        "aria-label": T(["Қазақстан картасы", "Карта Казахстана"]),
+        style: { aspectRatio: width + "/" + height }
+      },
+      /* @__PURE__ */ h("svg", { viewBox: "0 0 " + width + " " + height, "aria-hidden": "true" }, /* @__PURE__ */ h("defs", null, /* @__PURE__ */ h("pattern", { id: "br-dots", width: "8", height: "8", patternUnits: "userSpaceOnUse" }, /* @__PURE__ */ h("circle", { cx: "4", cy: "4", r: "2.55", fill: "#a3d8bb" })), /* @__PURE__ */ h("path", { id: "br-outline", d: outline })), /* @__PURE__ */ h("use", { href: "#br-outline", fill: "#e1f3e8" }), /* @__PURE__ */ h("use", { href: "#br-outline", fill: "url(#br-dots)" })),
+      cities.map((c) => {
+        const [x, y] = project(c.point);
+        return /* @__PURE__ */ h(
+          "button",
+          {
+            type: "button",
+            key: c.id,
+            className: "br-pin",
+            "data-id": c.id,
+            "aria-pressed": branch.cityId === c.id,
+            "aria-label": T(c.name),
+            style: { left: x / width * 100 + "%", top: y / height * 100 + "%" },
+            onClick: () => onSelectCity(c.id)
+          },
+          /* @__PURE__ */ h("i", null),
+          /* @__PURE__ */ h("span", null, T(c.name))
+        );
+      })
+    ))), /* @__PURE__ */ h("p", { className: "br-note" }, T([
+      "Қабылдау мекенжайы мен уақытын жазылу кезінде нақтылаңыз.",
+      "Уточните адрес и время приёма при записи."
+    ])));
+  }
+  return { Hero, Header, Services, Explore, Branches, useCity, matchStudy };
 }

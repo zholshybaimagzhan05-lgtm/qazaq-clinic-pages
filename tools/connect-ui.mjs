@@ -10,6 +10,7 @@ bind(
   'function Fp(){',
   `const clinic=createClinic({
   React:U,Link:we,url:Oe,Dialog:Yi,asset:be,formatPrice:Gu,
+  branches:Pa,map:{project:Xh,outline:Lp,width:Zu,height:qu},
   cities:Gt,doctors:Pu,services:Xu,studies:Yu,FAQ:Ii,Detail:xh,
   matches:shopUI.matches
 });function Fp(){`,
@@ -21,13 +22,19 @@ bind(
 bind('[f,b]=U.useState("astana"),{lang:p,page:A', '[f,b]=clinic.useCity(),{lang:p,page:A');
 bind('c.jsx(Jf,{T:s,page:f,book:v},`${r}/${f}`)', 'null');
 bind('c.jsx(wp,{T:s,lang:r,book:v})', 'c.jsx(clinic.Hero,{T:s,lang:r,book:v,selectedCity:d})');
-bind('const Qe=!Z&&!V&&!q&&R&&!L;', 'const Qe=!f&&!Z&&!V&&!q&&R&&!L;');
 bind(
   'r(["Қаланы таңдаңыз; қабылдауды үйлестіруші келіседі","Выберите город; приём согласует координатор"])',
   'r(Gt.find(city=>city.id===d)?.name??["Жазылу кезінде нақтылау","Уточняется при записи"])',
 );
-bind('showMap:!1,selectedCity:d', 'showMap:!0,selectedCity:d');
-bind('onMouseEnter:()=>v(f.id),onFocus:()=>v(f.id),', '');
+const branchStart = bundle.indexOf('c.jsxs("section",{className:"section home-branches wrap"');
+const branchEnd = bundle.indexOf('c.jsxs("section",{className:"home-welcome wrap"', branchStart);
+if (branchStart < 0 || branchEnd <= branchStart || branchEnd - branchStart > 600) {
+  throw Error('Check the branch locator in the home layout');
+}
+bind(
+  bundle.slice(branchStart, branchEnd),
+  'c.jsx(clinic.Branches,{T:s,book:v,selectedCity:d,onSelectCity:f}),',
+);
 const start = bundle.indexOf('c.jsxs("section",{className:"home-services wrap"');
 const end = bundle.indexOf('c.jsx("section",{className:"home-learning wrap"', start);
 if (start < 0 || end - start > 1250 || end < start) throw Error('Check home layout');
@@ -40,10 +47,13 @@ bind(
   'c.jsx("main",{id:"main","data-page":A||"home",ref:Q,children:V}',
 );
 // Use one release identifier for the homepage entry, component and its stylesheet.
-const release = '37fd4cd';
+const release = '5bf84d4b';
 writeFileSync(entry, `import {createClinic} from "./ui/clinic.js?v=${release}";\n` + bundle);
 for (const path of ['', 'main/', 'ru/', 'ru/main/', 'kz/', 'kz/main/']) {
   const home = new URL('../' + path + 'index.html', import.meta.url);
   const html = readFileSync(home, 'utf8');
-  writeFileSync(home, html.replace(/index-DO1PcPnH\.js(?:\?v=[a-z0-9]+)?"/, `index-DO1PcPnH.js?v=${release}"`));
+  writeFileSync(
+    home,
+    html.replace(/index-DO1PcPnH\.js(?:\?v=[a-z0-9]+)?"/, `index-DO1PcPnH.js?v=${release}"`),
+  );
 }

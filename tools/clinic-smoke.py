@@ -81,11 +81,34 @@ def check(page, root):
 
     page.locator(".cl-menu").click()
     page.locator('.cl-option[href$="#branches"]').click()
-    page.locator("button.map-pin").first.click()
-    city = page.locator(".cl-location").inner_text()
-    assert city in page.locator('.branch-card[data-selected="true"]').first.inner_text()
+    field = page.locator("#br-field")
+    toggle = page.locator(".br-more")
+    assert not field.is_visible()
+    toggle.click()
+    assert field.is_visible()
+    pins = page.locator(".br-pin")
+    picker = page.locator(".br-picker select")
+    assert pins.count() == picker.locator("option").count() == 10
+    for pin in pins.all():
+        pin.click()
+        city = pin.get_attribute("aria-label")
+        assert pin.get_attribute("aria-pressed") == "true"
+        assert picker.input_value() == pin.get_attribute("data-id")
+        assert page.locator(".cl-location").inner_text() == city
+        assert page.locator(".br-picker span").inner_text() == city
+    toggle.click()
+    assert not field.is_visible()
+    picker.select_option("aktau")
+    page.locator(".br-book").click()
+    assert "Актау" in dialog.inner_text()
+    page.keyboard.press("Escape")
     page.reload()
-    assert page.locator(".cl-location").inner_text() == city
+    assert page.locator(".cl-location").inner_text() == "Актау"
+    assert picker.input_value() == "aktau"
+    page.set_viewport_size({"width": 1024, "height": 552})
+    assert field.is_visible()
+    assert page.locator(".br-chart").bounding_box()["height"] <= 300
+    assert page.locator("#branches").bounding_box()["height"] < 500
 
     page.locator(".cl-location").click()
     page.locator(".cl-option").filter(has_text="Талдыкорган").click()

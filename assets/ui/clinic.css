@@ -5,6 +5,7 @@
   --cl-grey: #50665c;
   --cl-paper: #fafbf9;
   --cl-head: 78px;
+  --cl-dock-height: 0px;
   --cl-radius: 24px;
 }
 body {
@@ -191,7 +192,11 @@ html {
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: clamp(400px, 39vw, 780px);
+  /* Fill the visible space between the sticky header and mobile navigation. */
+  height: calc(100vh - var(--cl-head) - 1px - var(--cl-dock-height));
+  height: calc(100dvh - var(--cl-head) - 1px - var(--cl-dock-height));
+  min-height: 168px;
+  container-type: size;
   overflow: hidden;
   background: #1775c0;
 }
@@ -205,11 +210,11 @@ html {
 }
 .cl-scenery {
   z-index: -1;
-  transform: translateY(var(--shift, 0)) scale(1.045);
+  transform: translateY(var(--shift, 0));
 }
 .cl-scenery img {
   object-fit: cover;
-  object-position: center 47%;
+  object-position: 80% 45%;
 }
 .cl-scenery:after {
   content: '';
@@ -245,7 +250,8 @@ html {
   color: white;
   margin: 0;
   letter-spacing: -0.045em;
-  font-size: clamp(56px, 5.15vw, 84px);
+  font-size: clamp(28px, 5.15vw, 84px);
+  font-size: min(5.15vw, 10cqh, 84px);
   line-height: 1.01;
   font-weight: 700;
   text-shadow: 0 3px 18px #00356729;
@@ -257,6 +263,72 @@ html {
   padding: 14px 28px;
   box-shadow: 0 3px 12px #00201a1a;
   border: 1px solid #ffffff63;
+}
+/* Move the title above the left arm of the cross in square windows. */
+@media (aspect-ratio > 9/10) {
+  @container (max-aspect-ratio: 13/10) {
+    .cl-sky .cl-copy {
+      justify-content: flex-start;
+      padding-top: 10cqh;
+      gap: min(2.5cqh, 28px);
+    }
+    .cl-copy h1 {
+      font-size: min(5vw, 5.6cqh, 84px);
+    }
+    .cl-scenery img {
+      object-position: 76% center;
+    }
+  }
+}
+/* Very short landscape windows need space to show both ends of the cross. */
+@container (min-aspect-ratio: 5/2) {
+  .cl-scenery img {
+    left: auto;
+    width: 245cqh;
+    mask-image: linear-gradient(to right, transparent, black 34%);
+  }
+  .cl-scenery i {
+    left: auto;
+    right: 58cqh;
+  }
+  .cl-scenery i + i {
+    left: auto;
+    right: 90cqh;
+  }
+  .cl-copy {
+    gap: min(5cqh, 28px);
+  }
+  .cl-copy h1 {
+    font-size: min(5vw, 14cqh, 84px);
+  }
+}
+/* The portrait artwork leaves the sky above the emblem free for the copy. */
+@media (max-aspect-ratio: 9/10) {
+  .cl-scenery img {
+    object-position: 82% 70%;
+  }
+  .cl-scenery:after {
+    background: linear-gradient(165deg, #00336980, #00498b33 36%, transparent 56%);
+  }
+  .cl-scenery i {
+    top: 53%;
+    left: 75%;
+  }
+  .cl-scenery i + i {
+    top: 68%;
+    left: 60%;
+  }
+  .cl-sky .cl-copy {
+    justify-content: flex-start;
+    padding-top: 9vh;
+    padding-top: 10cqh;
+    gap: clamp(14px, 3cqh, 32px);
+  }
+  .cl-sky .cl-copy h1 {
+    font-size: 10vw;
+    font-size: min(10.3vw, 7cqh, 84px);
+    line-height: 1.04;
+  }
 }
 .cl-quick {
   padding-top: 28px;
@@ -726,12 +798,6 @@ html {
     font-size: 24px;
     width: 60%;
   }
-  .cl-sky {
-    height: 40vw;
-  }
-  .cl-copy h1 {
-    font-size: 5.6vw;
-  }
   .cl-scenery {
     transform: scale(1);
   }
@@ -739,6 +805,7 @@ html {
 @media (max-width: 800px) {
   :root {
     --cl-head: 62px;
+    --cl-dock-height: calc(65px + env(safe-area-inset-bottom, 0px));
     --cl-radius: 18px;
   }
   body:not(:has(.qc-product)) {
@@ -776,6 +843,7 @@ html {
     display: none;
   }
   .cl-dock {
+    height: var(--cl-dock-height);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     position: fixed;
@@ -827,19 +895,8 @@ html {
     font-size: 17px;
     padding: 13px 0;
   }
-  .cl-sky {
-    height: clamp(201px, 62vw, 355px);
-  }
   .cl-copy {
-    gap: 18px;
-  }
-  .cl-copy h1 {
-    font-size: clamp(28px, 8.1vw, 50px);
-    line-height: 1.07;
-    letter-spacing: -0.045em;
-  }
-  .cl-copy h1:lang(kk) {
-    font-size: clamp(23px, 7.1vw, 48px);
+    gap: 16px;
   }
   .cl-copy .cl-book {
     font-size: 16px;
@@ -849,12 +906,6 @@ html {
   }
   .cl-copy .cl-book svg {
     width: 18px;
-  }
-  .cl-scenery img {
-    object-position: 55% center;
-  }
-  .cl-scenery:after {
-    background: linear-gradient(100deg, #00427c88, transparent 68%);
   }
   .cl-quick {
     padding-top: 15px;
@@ -1363,10 +1414,5 @@ main .kaspi-shop-intro .lede {
   .cl-people span {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-}
-@media (min-width: 2000px) {
-  .cl-sky {
-    height: 39vw;
   }
 }

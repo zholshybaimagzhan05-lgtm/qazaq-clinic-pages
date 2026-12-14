@@ -355,18 +355,24 @@ export function createClinic({
       <>
         <section className="cl-sky" ref={box}>
           <div className="cl-scenery">
-            <img
-              src={asset('hero-glass-green-v1.webp')}
-              alt=""
-              width="1676"
-              height="938"
-              fetchPriority="high"
-            />
+            <picture>
+              <source
+                media="(max-aspect-ratio: 9/10)"
+                srcSet={asset('hero-glass-green-mobile-v1.webp')}
+              />
+              <img
+                src={asset('hero-glass-green-v1.webp')}
+                alt=""
+                width="1676"
+                height="938"
+                fetchPriority="high"
+              />
+            </picture>
             <i />
             <i />
           </div>
           <div className="wrap cl-copy">
-            <h1>{T(['Денсаулық\nқамқорлықтан\nбасталады', 'Здоровье\nначинается\nс заботы'])}</h1>
+            <h1>{T(['ТАБИҒИ ШӨП\nДӘРІЛЕРІМЕН\nКЕШЕНДІ ЕМДЕУ', 'КОМПЛЕКСНОЕ\nЛЕЧЕНИЕ\nТРАВАМИ'])}</h1>
             <button onClick={() => book()} className="cl-book">
               {T(['Жазылу', 'Записаться'])}
               <Icon name="arrow" />

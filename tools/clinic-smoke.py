@@ -35,6 +35,24 @@ def check(page, root):
         page.wait_for_selector("main")
         page.evaluate("document.fonts.ready")
 
+    # First paint should show only the header, hero and (on phones) the dock.
+    for width, height, lang, title in [
+        (390, 844, "kz", "ТАБИҒИ ШӨП ДӘРІЛЕРІМЕН КЕШЕНДІ ЕМДЕУ"),
+        (1024, 552, "ru", "КОМПЛЕКСНОЕ ЛЕЧЕНИЕ ТРАВАМИ"),
+    ]:
+        page.set_viewport_size({"width": width, "height": height})
+        visit(lang + "/")
+        assert " ".join(page.locator(".cl-sky h1").inner_text().split()) == title
+        assert page.evaluate("""() => {
+            const box = selector => document.querySelector(selector).getBoundingClientRect();
+            const hero = box('.cl-sky'), dock = box('.cl-dock');
+            return Math.abs(hero.top - box('.cl-header').bottom) < 1
+                && Math.abs(hero.bottom - (dock.height ? dock.top : innerHeight)) < 1
+                && box('.cl-copy button').bottom <= hero.bottom
+                && box('.cl-search').top >= hero.bottom
+                && document.querySelector('.cl-scenery img').naturalWidth > 0;
+        }"""), (width, height)
+    page.set_viewport_size({"width": 390, "height": 844})
     visit("ru/")
     page.locator(".cl-location").click()
     page.locator(".cl-option").filter(has_text="Талдыкорган").click()

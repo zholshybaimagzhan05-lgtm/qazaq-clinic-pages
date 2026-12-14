@@ -291,7 +291,13 @@ export function createClinic({
         window.removeEventListener("scroll", move);
       };
     }, []);
-    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("section", { className: "cl-sky", ref: box }, /* @__PURE__ */ h("div", { className: "cl-scenery" }, /* @__PURE__ */ h(
+    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("section", { className: "cl-sky", ref: box }, /* @__PURE__ */ h("div", { className: "cl-scenery" }, /* @__PURE__ */ h("picture", null, /* @__PURE__ */ h(
+      "source",
+      {
+        media: "(max-aspect-ratio: 9/10)",
+        srcSet: asset("hero-glass-green-mobile-v1.webp")
+      }
+    ), /* @__PURE__ */ h(
       "img",
       {
         src: asset("hero-glass-green-v1.webp"),
@@ -300,7 +306,7 @@ export function createClinic({
         height: "938",
         fetchPriority: "high"
       }
-    ), /* @__PURE__ */ h("i", null), /* @__PURE__ */ h("i", null)), /* @__PURE__ */ h("div", { className: "wrap cl-copy" }, /* @__PURE__ */ h("h1", null, T(["Денсаулық\nқамқорлықтан\nбасталады", "Здоровье\nначинается\nс заботы"])), /* @__PURE__ */ h("button", { onClick: () => book(), className: "cl-book" }, T(["Жазылу", "Записаться"]), /* @__PURE__ */ h(Icon, { name: "arrow" })))), /* @__PURE__ */ h("section", { className: "wrap cl-quick" }, /* @__PURE__ */ h(Search, { home: true, T, value: query, change: search }), query.trim() ? /* @__PURE__ */ h(
+    )), /* @__PURE__ */ h("i", null), /* @__PURE__ */ h("i", null)), /* @__PURE__ */ h("div", { className: "wrap cl-copy" }, /* @__PURE__ */ h("h1", null, T(["ТАБИҒИ ШӨП\nДӘРІЛЕРІМЕН\nКЕШЕНДІ ЕМДЕУ", "КОМПЛЕКСНОЕ\nЛЕЧЕНИЕ\nТРАВАМИ"])), /* @__PURE__ */ h("button", { onClick: () => book(), className: "cl-book" }, T(["Жазылу", "Записаться"]), /* @__PURE__ */ h(Icon, { name: "arrow" })))), /* @__PURE__ */ h("section", { className: "wrap cl-quick" }, /* @__PURE__ */ h(Search, { home: true, T, value: query, change: search }), query.trim() ? /* @__PURE__ */ h(
       Results,
       {
         selectedCity,

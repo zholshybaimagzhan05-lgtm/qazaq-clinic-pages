@@ -1,0 +1,101 @@
+"""Run from a checkout with Python Playwright and Chromium. No live forms are submitted."""
+
+import os
+import tempfile
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def copyfile(self, source, target):
+        try:
+            super().copyfile(source, target)
+        except (BrokenPipeError, ConnectionResetError):
+            # Navigation cancels pending image downloads in Chromium.
+            pass
+
+    def log_message(self, *args):
+        pass
+
+
+def check(page, root):
+    errors = []
+    page.set_default_timeout(5000)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.route("https://**/*", lambda route: route.abort())
+    page.emulate_media(reduced_motion="reduce")
+
+    def visit(route):
+        page.goto(root + route)
+        page.wait_for_selector("main")
+        page.evaluate("document.fonts.ready")
+
+    visit("ru/")
+    page.locator(".cl-location").click()
+    page.locator(".cl-option").filter(has_text="Талдыкорган").click()
+    page.locator(".tone-consult").click()
+    detail = page.locator("#service-detail-consult")
+    assert "Талдыкорган" in detail.inner_text()
+    detail.locator(".btn").click()
+    dialog = page.locator("dialog[open]")
+    assert "Талдыкорган" in dialog.inner_text()
+    page.keyboard.press("Escape")
+
+    tabs = page.locator(".cl-filters button")
+    tabs.last.click()
+    assert page.locator(".cl-people a").count() >= 2
+    tabs.first.click()
+    search = page.locator(".cl-search input")
+    for term in ("УЗИ", "УДЗ"):
+        search.fill(term)
+        assert page.locator(".cl-study").count() == 17, term
+    search.fill("почки")
+    assert page.locator(".cl-study").count() > 0
+    page.locator(".cl-study summary").first.click()
+    page.locator(".cl-study .cl-book").first.click()
+    assert "Алматы" in dialog.inner_text()
+    page.keyboard.press("Escape")
+
+    page.locator(".cl-menu").click()
+    page.locator('.cl-option[href$="#branches"]').click()
+    page.locator("button.map-pin").first.click()
+    city = page.locator(".cl-location").inner_text()
+    assert city in page.locator('.branch-card[data-selected="true"]').first.inner_text()
+    page.reload()
+    assert page.locator(".cl-location").inner_text() == city
+
+    page.locator(".cl-location").click()
+    page.locator(".cl-option").filter(has_text="Талдыкорган").click()
+    for width, lang in [(320, "kz"), (360, "ru"), (390, "kz"), (768, "ru"),
+                        (820, "kz"), (1051, "ru"), (1440, "kz")]:
+        page.set_viewport_size({"width": width, "height": 850})
+        for route in ("", "qyzmetter-darigerler/", "uzi/", "bas-dariger/",
+                      "courses/", "algashqy-komek/", "massazh-kurstary/", "shop/"):
+            visit(lang + "/" + route)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, route)
+            assert page.locator(".cl-menu").evaluate(
+                "e => e.getBoundingClientRect().right <= innerWidth"
+            ), (width, route)
+        print("OK", lang, width)
+    assert not errors, errors
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
+        name = "qazaq-clinic-pages"
+        (Path(folder) / name).symlink_to(Path(__file__).resolve().parents[1], target_is_directory=True)
+        handler = partial(Handler, directory=folder)
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            try:
+                check(browser.new_page(viewport={"width": 390, "height": 844}),
+                      f"http://127.0.0.1:{server.server_port}/{name}/")
+            finally:
+                browser.close()
+                server.shutdown()
